@@ -24,11 +24,7 @@ The small white dot is a **viewer aid** showing where the person looks. Real vis
 - `build_assets.py` cuts the design screens in `../images/` into layers: a clean terrace plate, icons, window states, pin crops and the poster.
 - `src/index.html` is the scene. `renderAt(t)` sets every element for time `t`, so each render is identical.
 - `render.js` captures every frame with Playwright and encodes it with ffmpeg.
-- `make_audio.py` synthesises all the sound, so there is nothing to license:
-  - the ambience: leaves in a breeze, distant traffic with the odd horn, an Asian koel, sparrows and a bulbul-like whistle;
-  - the UI cues.
-
-  The ambience ducks in the immersive view and goes silent before the outro.
+- `make_audio.py` synthesises the sound: soft tonal UI cues (taps, keys, gentle glides, a boot chime, an immersive pad, an outro chord) over a very faint breeze. There are no birds, traffic or noise effects, and nothing to license.
 - The grid pin in the results (column 3) is replaced with the immersive artwork, so the pin you tap is the one that opens.
 
 Rebuild, from the repository root:
@@ -41,8 +37,26 @@ Needs Python 3 with numpy, Pillow and opencv-python-headless, Node 22 with Playw
 ## Still to do: the person intro (about 3 s, goes before 0:00)
 It needs real footage or an AI video tool. The POV clip starts on black, so the intro should **end by pushing into the dark front glass of the headset**. That makes the cut seamless.
 
-Prompt for an AI video tool (Veo, Sora, Runway, Kling):
-> Cinematic 4-second shot, late morning sunlight. A young Indian man sits on a woven green charpai on a bright rooftop terrace in an Indian home: mustard-yellow jaali wall, frangipani tree in a concrete planter, white horizontal slatted railing, white walls, grey stone floor, yellow bolster cushion. He lifts an Apple Vision Pro–style headset and puts it on. The camera slowly dollies in toward his face and ends in a close-up of the dark glossy front glass of the headset, filling the frame with black. Natural light, shallow depth of field, photoreal, 16:9.
+Generate it in **Google Flow (Veo)** and **Kling**, try 3–4 takes each, and upload the best to `video/intro/`.
+
+**Google Flow (Veo)**, text to video (clips come out at about 8 s; I trim them):
+```
+Photoreal handheld-free cinematic shot, 16:9, soft late-morning sunlight.
+Setting: a rooftop terrace of a home in South India. A mustard-yellow wall with small square openings, a frangipani tree in a concrete planter, white horizontal slatted railing, white walls, pale grey stone floor.
+A young Indian man sits on a low traditional daybed woven from green fabric strips, a yellow bolster cushion beside him.
+He picks up a sleek mixed-reality headset (curved glossy black glass front, brushed aluminium frame, white knitted headband) and calmly puts it on.
+Camera: starts as a medium-wide shot and slowly pushes in toward his face, ending in a close-up of the dark glass front of the headset.
+Calm mood, natural colours, shallow depth of field. No text, no logos.
+```
+
+**Kling**, text to video, 5 s or 10 s, 16:9 (same prompt), plus this **negative prompt**:
+```
+text, logo, watermark, extra fingers, deformed hands, warped face, cartoon, distorted headset, flicker, fast camera
+```
+
+Tips:
+- If the hands or the headset come out warped (AI's weakest spot), keep the take where he *already* holds the headset near his face.
+- The final push into pure black does not need to come out perfectly. I add the push-in and fade to black when editing.
 
 Joining the clips: put the intro first and let its last frames (the black glass) overlap the first 0.4 s of the POV clip, which is also black.
 
