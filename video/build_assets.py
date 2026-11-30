@@ -95,6 +95,13 @@ d = ImageDraw.Draw(disc)
 for cx, cy, _ in ICONS.values():
     d.ellipse((cx - 61, cy - 61, cx + 61, cy + 61), fill=255)
 disc = np.asarray(disc.filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32) / 255
+# Wider disc (r=67) that also takes the icon's anti-aliased rim and soft shadow,
+# so no ghost ring of the old icon is left in the photo.
+wide = Image.new("L", (W, H), 0)
+dw = ImageDraw.Draw(wide)
+for cx, cy, _ in ICONS.values():
+    dw.ellipse((cx - 67, cy - 67, cx + 67, cy + 67), fill=255)
+wide = np.asarray(wide.filter(ImageFilter.GaussianBlur(1.2))).astype(np.float32) / 255
 
 gray = cv2.cvtColor(np.clip(s2, 0, 255).astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32)
 med = cv2.medianBlur(gray.astype(np.uint8), 21).astype(np.float32)
@@ -110,11 +117,21 @@ text = cv2.dilate(text, np.ones((3, 3), np.uint8), iterations=2)
 bright8 = np.clip(s8 * 4.0, 0, 255)
 px0, py0, px1, py1 = POSTER
 in_poster = np.zeros((H, W), bool); in_poster[py0:py1, px0:px1] = True
+# Screen 8 has a dark shadow around the poster, so treat a margin as unusable too.
+near_poster = np.zeros((H, W), bool); near_poster[py0 - 60:py1 + 60, px0 - 60:px1 + 60] = True
 # Discs outside the poster: the brightened empty terrace from screen 8.
-use8 = (disc * (~in_poster))[..., None]
+# Undo the poster's soft shadow in screen 8: measure the darkening around each
+# spot (screen 2 vs brightened screen 8 where both are clean) and smooth it.
+valid = ((wide < 0.01) & (text == 0) & ~in_poster).astype(np.float32)
+ratio = np.clip(s2 / (bright8 + 1.0), 0.5, 6.0) * valid[..., None]
+num = cv2.GaussianBlur(ratio, (0, 0), 18)
+den = cv2.GaussianBlur(valid, (0, 0), 18)[..., None]
+gainmap = np.where(den > 1e-3, num / np.maximum(den, 1e-3), 1.0)
+bright8 = np.clip(bright8 * gainmap, 0, 255)
+use8 = (wide * (~in_poster))[..., None]
 clean = s2 * (1 - use8) + bright8 * use8
 # Label text everywhere, and discs under the poster: inpaint.
-hole = (text > 0) | ((disc > 0.02) & in_poster)
+hole = (text > 0) | ((wide > 0.02) & in_poster)
 hole = hole.astype(np.uint8) * 255
 clean_u8 = np.clip(clean, 0, 255).astype(np.uint8)
 inp = cv2.inpaint(cv2.cvtColor(clean_u8, cv2.COLOR_RGB2BGR), hole, 6, cv2.INPAINT_TELEA)

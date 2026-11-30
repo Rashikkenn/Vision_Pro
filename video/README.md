@@ -2,12 +2,12 @@
 
 | File | Size | Use |
 |------|------|-----|
-| `out/pinterest-visionpro-pov.mp4` | about 19 MB, 1080p60 | Master, highest quality |
-| `out/pinterest-visionpro-web-1080p.mp4` | about 8 MB, 1080p60 | **Portfolio page (recommended)** |
-| `out/pinterest-visionpro-web-720p.mp4` | about 4 MB, 720p30 | Fallback for slow connections or mobile |
+| `out/pinterest-visionpro-full.mp4` | about 24 MB, 1080p60, 30.6 s | Master: intro + first-person video + outro |
+| `out/pinterest-visionpro-web-1080p.mp4` | about 11 MB | **Portfolio page (recommended)** |
+| `out/pinterest-visionpro-web-720p.mp4` | about 5 MB | Fallback for slow connections or mobile |
 | `out/poster-frame.jpg` | 0.3 MB | Still shown before the video loads |
+| `out/pinterest-visionpro-pov.mp4` | about 19 MB, 25.6 s | First-person part only, without the intro |
 
-All 25.6 s long.
 
 ## What happens in the clip (first-person, what the wearer sees)
 | Time | Moment | Motion used |
@@ -42,31 +42,18 @@ node video/render.js 60 video/out/pinterest-visionpro-pov.mp4
 ```
 Needs Python 3 with numpy, Pillow and opencv-python-headless, Node 22 with Playwright, and ffmpeg.
 
-## Still to do: the person intro (about 3 s, goes before 0:00)
-It needs real footage or an AI video tool. The POV clip starts on black, so the intro should **end by pushing into the dark front glass of the headset**. That makes the cut seamless.
+## Intro (done)
+- **Source:** `intro/intro_source.mp4`, an 8 s AI clip (Google Flow / Veo) of a man on the terrace putting on the headset. It carries the tool's small sparkle watermark in the corner.
+- **What's used:** only the first 5.0 s, up to when the headset is on. The later push-in on the lens is cut. The last 0.4 s fades to black, and the first-person video then opens on that black, so the join is seamless.
+- **Audio:** the clip's own audio is replaced by the same faint breeze, in mono.
+- **How it's joined:** `assemble.sh` builds `out/pinterest-visionpro-full.mp4` (30.6 s) and the web versions.
 
-Generate it in **Google Flow (Veo)** and **Kling**, try 3–4 takes each, and upload the best to `video/intro/`.
-
-**Google Flow (Veo)**, text to video (clips come out at about 8 s; I trim them):
+Full rebuild, from the repository root:
+```bash
+python3 video/build_assets.py
+node video/render.js 60 video/out/pinterest-visionpro-pov.mp4
+bash video/assemble.sh
 ```
-Photoreal handheld-free cinematic shot, 16:9, soft late-morning sunlight.
-Setting: a rooftop terrace of a home in South India. A mustard-yellow wall with small square openings, a frangipani tree in a concrete planter, white horizontal slatted railing, white walls, pale grey stone floor.
-A young Indian man sits on a low traditional daybed woven from green fabric strips, a yellow bolster cushion beside him.
-He picks up a sleek mixed-reality headset (curved glossy black glass front, brushed aluminium frame, white knitted headband) and calmly puts it on.
-Camera: starts as a medium-wide shot and slowly pushes in toward his face, ending in a close-up of the dark glass front of the headset.
-Calm mood, natural colours, shallow depth of field. No text, no logos.
-```
-
-**Kling**, text to video, 5 s or 10 s, 16:9 (same prompt), plus this **negative prompt**:
-```
-text, logo, watermark, extra fingers, deformed hands, warped face, cartoon, distorted headset, flicker, fast camera
-```
-
-Tips:
-- If the hands or the headset come out warped (AI's weakest spot), keep the take where he *already* holds the headset near his face.
-- The final push into pure black does not need to come out perfectly. I add the push-in and fade to black when editing.
-
-Joining the clips: put the intro first and let its last frames (the black glass) overlap the first 0.4 s of the POV clip, which is also black.
 
 ## Known limits
 - Screens 1–5 arrived at 2000 px and 6–9 at 2800 px, so the video is 1080p, not 4K.
