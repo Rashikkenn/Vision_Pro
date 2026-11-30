@@ -91,11 +91,11 @@ amb_L = np.zeros(N)
 amb_R = np.zeros(N)
 
 # Only a soft breeze: darker leaf rustle with slow gusts (no birds, no traffic).
-for side, buf in ((0, amb_L), (1, amb_R)):
-    leaves = bp(rng.standard_normal(N), 500, 2600)
-    gust = smooth_noise(N, 0.15) ** 2.2          # long quiet stretches, gentle gusts
-    flutter = 0.75 + 0.25 * smooth_noise(N, 6.0)
-    buf += leaves * gust * flutter * 0.03
+leaves = bp(rng.standard_normal(N), 500, 2600)
+gust = smooth_noise(N, 0.15) ** 2.2          # long quiet stretches, gentle gusts
+flutter = 0.75 + 0.25 * smooth_noise(N, 6.0)
+amb_L += leaves * gust * flutter * 0.03
+amb_R = amb_L  # identical in both ears
 
 # Ambience level over time: rises with the passthrough, ducks in the immersive
 # view, vanishes as the screen dims, stays silent under the outro.
@@ -132,31 +132,38 @@ def swell(dur, lo, hi, peak):
     return x / (np.abs(x).max() + 1e-9) * shape * peak
 
 
-def glide(f0, f1, dur, gain):
-    """Soft tonal 'swish': a sine glide with a smooth bell envelope."""
+def bell(f, dur, gain, decay):
+    """Soft glassy bell: a pure partial plus quiet inharmonic overtones."""
     n = int(dur * SR)
-    shape = np.sin(np.pi * np.linspace(0, 1, n)) ** 2
-    return sweep(f0, f1, dur, 0.8) * shape * gain
+    e = env(n, 0.004, decay)
+    x = (np.sin(2 * np.pi * f * np.arange(n) / SR)
+         + 0.18 * np.sin(2 * np.pi * f * 2.76 * np.arange(n) / SR) * env(n, 0.002, decay * 0.4)
+         + 0.06 * np.sin(2 * np.pi * f * 5.4 * np.arange(n) / SR) * env(n, 0.001, decay * 0.2))
+    return x * e * gain
 
 
-# Clean, tonal UI sounds only (no noise), kept quiet.
+def pad(freqs, dur, gain, attack, release):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    x = sum(np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 1.003 * t) for f in freqs)
+    e = np.minimum(1, t / attack) * np.clip((dur - t) / release, 0, 1)
+    return lp(x * e, 3000) * gain / len(freqs)
+
+
+# Fewer, softer, glassier cues (Apple's guidance: subtle, just enough feedback).
 SOUNDS = {
-    "boot": lambda: reverb(mix(tone(523.25, SR * 2, 0.5, 0.9), 0.7 * tone(783.99, SR * 2, 0.7, 0.9),
-                               0.4 * tone(1046.5, SR * 2, 0.9, 0.7)) * 0.08, 1.5, 0.3),
-    "bloom": lambda: reverb(tone(1318.5, SR, 0.3, 0.35) * 0.025, 1.0, 0.3),
-    "tap": lambda: tone(1250, int(SR * 0.09), 0.002, 0.018, 900) * 0.16,
-    "key": lambda: tone(1900, int(SR * 0.04), 0.001, 0.008, 1500) * 0.05,
-    "whoosh": lambda: reverb(glide(520, 780, 0.35, 0.035), 0.8, 0.3),
-    "panel": lambda: reverb(glide(700, 880, 0.25, 0.025), 0.6, 0.3),
-    "immersive": lambda: reverb((tone(196, SR * 3, 0.8, 1.4) + 0.6 * tone(293.66, SR * 3, 1.0, 1.4)) * 0.035, 2.0, 0.4),
-    "powerdown": lambda: tone(523.25, int(SR * 1.2), 0.05, 0.4, 260) * 0.035,
-    "outro": lambda: reverb(mix(tone(130.81, SR * 4, 1.2, 2.0), 0.7 * tone(196.0, SR * 4, 1.4, 2.0),
-                                0.5 * tone(261.63, SR * 4, 1.6, 1.8), 0.25 * tone(392.0, SR * 4, 1.8, 1.6)) * 0.028,
-                            2.5, 0.45),
+    "boot": lambda: reverb(pad([261.63, 392.0, 493.88, 587.33], 2.6, 0.06, 0.9, 1.4), 2.0, 0.35),
+    "tap": lambda: reverb(bell(1760, 0.25, 0.045, 0.05), 0.6, 0.18),
+    "key": lambda: bell(rng.uniform(1150, 1300), 0.08, 0.018, 0.012),
+    "whoosh": lambda: reverb(mix(bell(880, 0.6, 0.02, 0.18), np.pad(bell(1318.5, 0.6, 0.016, 0.2), (int(0.06 * SR), 0))), 0.9, 0.3),
+    "immersive": lambda: reverb(pad([130.81, 196.0, 293.66], 3.2, 0.05, 1.0, 1.6), 2.2, 0.4),
+    "powerdown": lambda: reverb(mix(bell(659.25, 0.7, 0.02, 0.25), np.pad(bell(523.25, 0.9, 0.02, 0.3), (int(0.12 * SR), 0))), 1.0, 0.3),
+    "outro": lambda: reverb(pad([130.81, 196.0, 261.63, 329.63], 4.2, 0.05, 1.4, 2.0), 2.5, 0.4),
 }
 for name, tt in ev["events"]:
-    pan = rng.uniform(-0.12, 0.12)
-    stereo_place(ui_L, ui_R, SOUNDS[name](), tt, 1.0, pan)
+    if name in SOUNDS:  # "bloom" and "panel" are intentionally silent now
+        place(ui_L, SOUNDS[name](), tt)
+ui_R = ui_L  # mono: identical in both ears
 
 # ---------------------------------------------------------------- master
 L = amb_L * 1.0 + ui_L

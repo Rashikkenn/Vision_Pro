@@ -80,34 +80,49 @@ for name, (cx, cy, _) in ICONS.items():
     box = (cx - R - 4, cy - R - 4, cx + R + 4, cy + R + 4)
     crop = s2[box[1]:box[3], box[0]:box[2]]
     size = crop.shape[1], crop.shape[0]
-    a = rrect_mask([(7, 7, 1 + 2 * R, 1 + 2 * R, R - 6)], size=size, feather=0.7)
+    a = rrect_mask([(5, 5, 3 + 2 * R, 3 + 2 * R, R - 1)], size=size, feather=0.6)
     save(crop, f"icon_{name}.png", a)
 
 # ---------------------------------------------------------------- clean terrace
 # Screen 8 is the empty terrace darkened to 25%. Brighten it back, use the
 # sharper screen 2 wherever there are no icons, and inpaint behind the poster.
 POSTER = (722, 95, 1277, 957)
-icon_mask = Image.new("L", (W, H), 0)
-d = ImageDraw.Draw(icon_mask)
+# Tight masks only: the icon discs themselves (r=64) and the label text with
+# its soft shadow. Everything else stays the original, sharp screen 2, so no
+# halos show around the icons.
+disc = Image.new("L", (W, H), 0)
+d = ImageDraw.Draw(disc)
 for cx, cy, _ in ICONS.values():
-    d.ellipse((cx - 72, cy - 72, cx + 72, cy + 72), fill=255)
-    d.rectangle((cx - 80, cy + 68, cx + 80, cy + 98), fill=255)
-icon_mask = np.asarray(icon_mask.filter(ImageFilter.GaussianBlur(3))).astype(np.float32) / 255
-bright8 = np.clip(s8 * 4.0, 0, 255)
-clean = s2 * (1 - icon_mask[..., None]) + bright8 * icon_mask[..., None]
+    d.ellipse((cx - 61, cy - 61, cx + 61, cy + 61), fill=255)
+disc = np.asarray(disc.filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32) / 255
 
-# Pixels that are both under an icon and under the poster: no clean source.
-hole = np.zeros((H, W), np.uint8)
+gray = cv2.cvtColor(np.clip(s2, 0, 255).astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32)
+med = cv2.medianBlur(gray.astype(np.uint8), 21).astype(np.float32)
+text = np.zeros((H, W), np.uint8)
+for cx, cy, _ in ICONS.values():
+    y0, y1, x0, x1 = cy + 68, cy + 102, cx - 95, cx + 95
+    g, m = gray[y0:y1, x0:x1], med[y0:y1, x0:x1]
+    text[y0:y1, x0:x1] = (((g - m) > 28) | ((m - g) > 14)) * 255
+    if m.mean() > 185:  # light text on a bright wall: low contrast, take the whole label box
+        text[y0 + 4:y1 - 4, x0 + 20:x1 - 20] = 255
+text = cv2.dilate(text, np.ones((3, 3), np.uint8), iterations=2)
+
+bright8 = np.clip(s8 * 4.0, 0, 255)
 px0, py0, px1, py1 = POSTER
-hole[py0 - 8:py1 + 8, px0 - 8:px1 + 8] = (icon_mask[py0 - 8:py1 + 8, px0 - 8:px1 + 8] > 0.02) * 255
-hole = cv2.dilate(hole, np.ones((5, 5), np.uint8))
+in_poster = np.zeros((H, W), bool); in_poster[py0:py1, px0:px1] = True
+# Discs outside the poster: the brightened empty terrace from screen 8.
+use8 = (disc * (~in_poster))[..., None]
+clean = s2 * (1 - use8) + bright8 * use8
+# Label text everywhere, and discs under the poster: inpaint.
+hole = (text > 0) | ((disc > 0.02) & in_poster)
+hole = hole.astype(np.uint8) * 255
 clean_u8 = np.clip(clean, 0, 255).astype(np.uint8)
-inpainted = cv2.inpaint(cv2.cvtColor(clean_u8, cv2.COLOR_RGB2BGR), hole, 18, cv2.INPAINT_TELEA)
-inpainted = cv2.cvtColor(inpainted, cv2.COLOR_BGR2RGB).astype(np.float32)
-# Soften the inpainted patches so they read as out-of-focus background.
-soft = cv2.GaussianBlur(inpainted, (0, 0), 6)
-hm = cv2.GaussianBlur(hole.astype(np.float32) / 255, (0, 0), 6)[..., None]
-clean = inpainted * (1 - hm) + soft * hm
+inp = cv2.inpaint(cv2.cvtColor(clean_u8, cv2.COLOR_RGB2BGR), hole, 6, cv2.INPAINT_TELEA)
+clean = cv2.cvtColor(inp, cv2.COLOR_BGR2RGB).astype(np.float32)
+# Discs under the poster have no clean photo; they keep the inpainted fill.
+# The animation is timed so these spots are always covered (icons, window or
+# the dimmed immersive view); see video/check_hidden.py.
+np.save(OUT.parent.parent / "out" / "hidden_spots.npy", ((disc > 0.02) & in_poster))
 save(clean, "bg_clean.jpg")
 
 # ---------------------------------------------------------------- app window layers

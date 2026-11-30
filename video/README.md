@@ -1,6 +1,13 @@
 # Pinterest on Vision Pro: concept video
 
-`out/pinterest-visionpro-pov.mp4`: 25.6 s, 1920×1080, 60 fps, with an Indian terrace ambience and soft UI sounds.
+| File | Size | Use |
+|------|------|-----|
+| `out/pinterest-visionpro-pov.mp4` | about 19 MB, 1080p60 | Master, highest quality |
+| `out/pinterest-visionpro-web-1080p.mp4` | about 8 MB, 1080p60 | **Portfolio page (recommended)** |
+| `out/pinterest-visionpro-web-720p.mp4` | about 4 MB, 720p30 | Fallback for slow connections or mobile |
+| `out/poster-frame.jpg` | 0.3 MB | Still shown before the video loads |
+
+All 25.6 s long.
 
 ## What happens in the clip (first-person, what the wearer sees)
 | Time | Moment | Motion used |
@@ -24,7 +31,8 @@ The small white dot is a **viewer aid** showing where the person looks. Real vis
 - `build_assets.py` cuts the design screens in `../images/` into layers: a clean terrace plate, icons, window states, pin crops and the poster.
 - `src/index.html` is the scene. `renderAt(t)` sets every element for time `t`, so each render is identical.
 - `render.js` captures every frame with Playwright and encodes it with ffmpeg.
-- `make_audio.py` synthesises the sound: soft tonal UI cues (taps, keys, gentle glides, a boot chime, an immersive pad, an outro chord) over a very faint breeze. There are no birds, traffic or noise effects, and nothing to license.
+- `make_audio.py` synthesises the sound, in mono (identical in both ears, no panning or effects): soft glassy taps, quiet key ticks, a gentle two-note chime when a window opens, warm pads for boot, the immersive view and the outro, and a very faint breeze. There is nothing to license.
+- `check_hidden.py` proves the reconstructed terrace behind the centre icons never shows after boot: it renders every frame twice and compares.
 - The grid pin in the results (column 3) is replaced with the immersive artwork, so the pin you tap is the one that opens.
 
 Rebuild, from the repository root:

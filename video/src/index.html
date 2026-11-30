@@ -103,7 +103,7 @@ const PIN6 = [893, 200, 215, 361], IMG7 = [823, 200, 356, 631], POSTER = [722, 9
 // ---------------------------------------------------------------- timeline (seconds)
 const T = {
   passOn: [0.4, 2.0],       // passthrough fades in
-  bloom: [0.85, 2.2],        // home icons bloom
+  bloom: [0.55, 1.9],        // home icons bloom
   gazeIn: 3.0,
   hoverPin: [3.5, 3.9],
   tapApp: 4.25,
@@ -188,15 +188,15 @@ window.renderAt = function (t) {
   for (const [n, cx, cy] of ICONS) {
     const dist = Math.hypot(cx - 1000, cy - 540) / 600;
     const b = prog(t, T.bloom[0] + dist * 0.45, T.bloom[0] + dist * 0.45 + 0.75);
-    let s = lerp(0.55, 1, spring(b)), o = easeOut(b), blur = lerp(10, 0, easeOut(b));
-    const away = prog(t, T.open[0] + dist * 0.12, T.open[0] + dist * 0.12 + 0.4);
+    let s = lerp(0.55, 1, spring(b)), o = easeOut(clamp(b * 1.8)), blur = lerp(10, 0, easeOut(b));
+    const away = prog(t, T.open[0] + 0.2 + dist * 0.12, T.open[0] + 0.2 + dist * 0.12 + 0.35);
     o *= 1 - easeOut(away); s *= lerp(1, 0.86, easeOut(away)); blur += away * 8;
     const el = $("ic_" + n);
     let hov = 0;
     if (n === "pinterest") {
       hov = easeOut(prog(t, ...T.hoverPin)) * (1 - prog(t, T.tapApp + 0.1, T.tapApp + 0.3));
       s *= (1 + 0.06 * hov) * press(t, T.tapApp);
-      if (t > T.tapApp) o *= 1 - easeOut(prog(t, T.tapApp + 0.05, T.tapApp + 0.35));
+      if (t > T.tapApp) o *= 1 - easeOut(prog(t, T.open[0] + 0.22, T.open[0] + 0.45));
     }
     el.style.opacity = o; el.style.filter = blur > 0.05 ? `blur(${blur}px)` : "none";
     el.style.transform = `scale(${s})`;

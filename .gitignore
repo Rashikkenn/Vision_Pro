@@ -2,3 +2,7 @@ video/out/preview*/
 video/out/audio_events.json
 video/out/ui_sounds.wav
 video/media_src/
+video/out/check/
+video/out/check_ref/
+video/out/hidden_spots.npy
+video/src/assets/*.bak
