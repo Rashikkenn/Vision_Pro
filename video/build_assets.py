@@ -50,6 +50,21 @@ s6 = load("06-search-results")
 s7 = load("07-pin-detail")
 s8 = load("08-immersive-view")
 
+# The grid pin the user taps (screen 6, column 3) shows a different Miles
+# Morales artwork than the detail and immersive views. Replace it with the
+# immersive artwork so the tap leads to the same image.
+_px0, _py0, _px1, _py1 = 893, 200, 1108, 561
+_art = s8[95:957, 722:1277]                      # immersive artwork (555x862)
+_tw, _th = _px1 - _px0, _py1 - _py0
+_cw = int(round(_art.shape[0] * _tw / _th))      # crop to the pin's aspect
+_c0 = (_art.shape[1] - _cw) // 2
+_art = np.asarray(Image.fromarray(np.clip(_art[:, _c0:_c0 + _cw], 0, 255).astype(np.uint8))
+                  .resize((_tw, _th), Image.LANCZOS)).astype(np.float32)
+_mask = Image.new("L", (_tw, _th), 0)
+ImageDraw.Draw(_mask).rounded_rectangle((0, 0, _tw - 1, _th - 1), radius=16, fill=255)
+_mask = (np.asarray(_mask.filter(ImageFilter.GaussianBlur(0.6))).astype(np.float32) / 255)[..., None]
+s6[_py0:_py1, _px0:_px1] = _art * _mask + s6[_py0:_py1, _px0:_px1] * (1 - _mask)
+
 # ---------------------------------------------------------------- icons
 ICONS = {  # name: (cx, cy, label)
     "tv": (625, 330, "Headline"), "music": (875, 330, "Music"),
@@ -157,3 +172,12 @@ crisp = cv2.GaussianBlur(crisp, (0, 0), 2)[..., None]
 blur6 = blur6 * (1 - crisp) + s6 * crisp
 save(blur6, "win6_blur.png", wmask)
 print("blurred results layer written")
+
+# Outro: the headset from the closing card (image 09), cropped to 16:9 so the
+# contact details along the bottom edge are left out.
+card = Image.open(IMG / "09-contact-card.jpg").convert("RGB")
+cw, ch = card.size                                   # 2800 x 1561
+box_w = int(cw * 0.80); box_h = int(box_w * 9 / 16)
+x0 = (cw - box_w) // 2; y0 = int(ch * 0.02)
+card.crop((x0, y0, x0 + box_w, y0 + box_h)).resize((1920, 1080), Image.LANCZOS).save(OUT / "outro_card.jpg", quality=94)
+print("outro card written")

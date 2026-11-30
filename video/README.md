@@ -1,6 +1,6 @@
 # Pinterest on Vision Pro: concept video
 
-`out/pinterest-visionpro-pov.mp4`: 21.6 s, 1920×1080, 60 fps, with soft UI sounds.
+`out/pinterest-visionpro-pov.mp4`: 25.6 s, 1920×1080, 60 fps, with an Indian terrace ambience and soft UI sounds.
 
 ## What happens in the clip (first-person, what the wearer sees)
 | Time | Moment | Motion used |
@@ -14,7 +14,9 @@
 | 9.6–11.6 s | Pick "Spiderman across the spider verse", results load | Window blurs to glass, columns drop in one by one |
 | 12.6–14.2 s | Look at the Miles Morales pin, pinch → pin detail | Shared-element flight from grid to detail |
 | 15.8–17.8 s | Pinch "Immersive view" | Room dims to 25%, artwork grows, window recedes |
-| 17.8–21.6 s | Immersive view holds, slow push-in, fade to black | Loops cleanly back to the black start |
+| 17.8–20.3 s | Immersive view holds, slow push-in | Room stays dimmed |
+| 20.3–21.1 s | The view dims to black, as if the headset is taken off | Power-down tone |
+| 21.3–25.6 s | Outro: the Vision Pro headset blooms in from blur, slow push-in, fade to black | Uses the headset from image 09, with the contact details cropped out |
 
 The small white dot is a **viewer aid** showing where the person looks. Real visionOS shows no cursor, only hover highlights.
 
@@ -22,7 +24,12 @@ The small white dot is a **viewer aid** showing where the person looks. Real vis
 - `build_assets.py` cuts the design screens in `../images/` into layers: a clean terrace plate, icons, window states, pin crops and the poster.
 - `src/index.html` is the scene. `renderAt(t)` sets every element for time `t`, so each render is identical.
 - `render.js` captures every frame with Playwright and encodes it with ffmpeg.
-- `make_audio.py` synthesises the UI sounds at the cue times, so there is nothing to license.
+- `make_audio.py` synthesises all the sound, so there is nothing to license:
+  - the ambience: leaves in a breeze, distant traffic with the odd horn, an Asian koel, sparrows and a bulbul-like whistle;
+  - the UI cues.
+
+  The ambience ducks in the immersive view and goes silent before the outro.
+- The grid pin in the results (column 3) is replaced with the immersive artwork, so the pin you tap is the one that opens.
 
 Rebuild, from the repository root:
 ```bash

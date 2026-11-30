@@ -24,6 +24,7 @@ const fs = require('fs'), path = require('path');
   }
   const dur = await page.evaluate(() => window.DURATION);
   const events = await page.evaluate(() => window.AUDIO_EVENTS);
+  const scenes = await page.evaluate(() => window.SCENES);
   const frames = fs.mkdtempSync(path.join(require('os').tmpdir(), 'frames-'));
   const n = Math.round(dur * fps);
   for (let i = 0; i < n; i++) {
@@ -34,7 +35,7 @@ const fs = require('fs'), path = require('path');
   await browser.close();
   fs.mkdirSync(path.dirname(out), { recursive: true });
   const evFile = path.join(path.dirname(out), 'audio_events.json');
-  fs.writeFileSync(evFile, JSON.stringify({ duration: dur, events }));
+  fs.writeFileSync(evFile, JSON.stringify({ duration: dur, events, scenes }));
   const wav = path.join(path.dirname(out), 'ui_sounds.wav');
   execFileSync('python3', [path.resolve(__dirname, 'make_audio.py'), evFile, wav], { stdio: 'inherit' });
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(frames, 'f%05d.jpg'),

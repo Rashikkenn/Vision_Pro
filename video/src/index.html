@@ -59,6 +59,8 @@
   <div id="gaze"></div>
 </div>
 <div id="black" class="abs" style="width:1920px;height:1080px"></div>
+<img id="outro" class="abs" src="assets/outro_card.jpg" style="width:1920px;height:1080px;transform-origin:960px 540px">
+<div id="black2" class="abs" style="width:1920px;height:1080px;background:#000"></div>
 
 <script>
 // ---------------------------------------------------------------- helpers
@@ -120,7 +122,7 @@ const T = {
   hoverImm: [15.8, 16.15],
   tapImm: 16.5,
   immersive: [16.6, 17.8],
-  end: 21.6, fadeOut: [21.0, 21.6],
+  dimOut: [20.3, 21.1], outro: [21.3, 22.7], end: 25.6, fadeOut: [25.0, 25.6],
 };
 const WORD = "Spiderman";
 const typeEnd = T.typeStart + WORD.length * T.typeStep;
@@ -143,8 +145,10 @@ window.AUDIO_EVENTS = [
   ["whoosh", T.open[0]], ["panel", T.panel[0]],
   ...[...WORD].map((_, i) => ["key", T.typeStart + i * T.typeStep]),
   ["whoosh", T.results[0]], ["whoosh", T.detail[0]], ["immersive", T.immersive[0]],
+  ["powerdown", T.dimOut[0]], ["outro", T.outro[0]],
 ];
 window.DURATION = DURATION;
+window.SCENES = { immersive: T.immersive[0], dimOut: T.dimOut, outro: T.outro[0], end: T.end };
 
 // Typing reveal widths measured with the same family as the design.
 const ctx = document.createElement("canvas").getContext("2d");
@@ -283,7 +287,12 @@ window.renderAt = function (t) {
   S("ripple", rp ? { left: rp[1] + "px", top: rp[2] + "px", opacity: (1 - rp[0]) * 0.7, transform: `scale(${lerp(0.3, 1.6, easeOut(rp[0]))})` } : { opacity: 0 });
 
   // Black in/out so the clip loops cleanly.
-  S("black", { opacity: Math.max(1 - easeOut(prog(t, 0, T.passOn[0] + 0.2)), easeIn(prog(t, ...T.fadeOut))) });
+  S("black", { opacity: Math.max(1 - easeOut(prog(t, 0, T.passOn[0] + 0.2)), easeIO(prog(t, ...T.dimOut))) });
+  // Outro: the headset card blooms in out of the dark, then a slow push-in.
+  const oIn = prog(t, ...T.outro), oHold = prog(t, T.outro[0], T.end);
+  S("outro", { opacity: easeOut(oIn), transform: `scale(${lerp(1.14, 1, easeOut(oIn)) * (1 + 0.03 * easeIO(oHold))})`,
+    filter: `blur(${lerp(16, 0, easeOut(oIn))}px) brightness(${lerp(1.6, 1, easeOut(prog(t, T.outro[0], T.outro[0] + 0.9)))})` });
+  S("black2", { opacity: easeIn(prog(t, ...T.fadeOut)) });
 };
 document.fonts.ready.then(() => { window.READY = true; renderAt(0); });
 </script>
